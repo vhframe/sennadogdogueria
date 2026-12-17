@@ -1,0 +1,8 @@
+{
+  "name": "Senna Dog Dogueria",
+  "description": "Portfólio digital mobile da Senna Dog Dogueria. Hot dogs prensados e hambúrgueres artesanais, cardápio digital e pedidos pelo WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

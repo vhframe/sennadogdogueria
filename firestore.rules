@@ -1,0 +1,180 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'vitormtascript@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidPhone(val) {
+      return val is string && val.size() >= 10 && val.size() <= 15 && val.matches('^[0-9]{10,15}$');
+    }
+
+    function isValidGalleryImages(list) {
+      return list is list
+        && list.size() <= 6
+        && (list.size() < 1 || isValidString(list[0], 1, 500))
+        && (list.size() < 2 || isValidString(list[1], 1, 500))
+        && (list.size() < 3 || isValidString(list[2], 1, 500))
+        && (list.size() < 4 || isValidString(list[3], 1, 500))
+        && (list.size() < 5 || isValidString(list[4], 1, 500))
+        && (list.size() < 6 || isValidString(list[5], 1, 500));
+    }
+
+    function isValidSiteConfigKeys(data) {
+      return data.keys().hasAll([
+        'brandName', 'unitName', 'logoUrl', 'heroTitle', 'heroSubtitle',
+        'promoText', 'heroImageUrl', 'galleryImages', 'menuUrl',
+        'menuButtonLabel', 'whatsapp1Number', 'whatsapp1Label',
+        'whatsapp2Number', 'whatsapp2Label', 'whatsappMessage',
+        'addressText', 'openingHours', 'locationUrl', 'locationButtonLabel',
+        'instagramUrl', 'instagramHandle', 'instagramButtonLabel',
+        'footerText', 'showPromoBanner', 'showMenuButton',
+        'showWhatsapp1Button', 'showWhatsapp2Button', 'showLocationButton',
+        'showInstagramButton', 'showFloatingWhatsapp', 'updatedAt', 'updatedBy'
+      ]) && data.keys().hasOnly([
+        'brandName', 'unitName', 'logoUrl', 'heroTitle', 'heroSubtitle',
+        'promoText', 'heroImageUrl', 'galleryImages', 'menuUrl',
+        'menuButtonLabel', 'whatsapp1Number', 'whatsapp1Label',
+        'whatsapp2Number', 'whatsapp2Label', 'whatsappMessage',
+        'addressText', 'openingHours', 'locationUrl', 'locationButtonLabel',
+        'instagramUrl', 'instagramHandle', 'instagramButtonLabel',
+        'footerText', 'showPromoBanner', 'showMenuButton',
+        'showWhatsapp1Button', 'showWhatsapp2Button', 'showLocationButton',
+        'showInstagramButton', 'showFloatingWhatsapp', 'updatedAt', 'updatedBy'
+      ]);
+    }
+
+    function isValidSiteConfig(data) {
+      return isValidSiteConfigKeys(data)
+        && isValidString(data.brandName, 1, 80)
+        && isValidString(data.unitName, 1, 80)
+        && isValidString(data.logoUrl, 1, 500)
+        && isValidString(data.heroTitle, 1, 140)
+        && isValidString(data.heroSubtitle, 1, 220)
+        && isValidString(data.promoText, 0, 140)
+        && isValidString(data.heroImageUrl, 1, 500)
+        && isValidGalleryImages(data.galleryImages)
+        && isValidString(data.menuUrl, 1, 500)
+        && isValidString(data.menuButtonLabel, 1, 60)
+        && isValidPhone(data.whatsapp1Number)
+        && isValidString(data.whatsapp1Label, 1, 60)
+        && isValidPhone(data.whatsapp2Number)
+        && isValidString(data.whatsapp2Label, 1, 60)
+        && isValidString(data.whatsappMessage, 1, 240)
+        && isValidString(data.addressText, 1, 180)
+        && isValidString(data.openingHours, 0, 100)
+        && isValidString(data.locationUrl, 1, 500)
+        && isValidString(data.locationButtonLabel, 1, 60)
+        && isValidString(data.instagramUrl, 1, 500)
+        && isValidString(data.instagramHandle, 1, 60)
+        && isValidString(data.instagramButtonLabel, 1, 60)
+        && isValidString(data.footerText, 1, 160)
+        && data.showPromoBanner is bool
+        && data.showMenuButton is bool
+        && data.showWhatsapp1Button is bool
+        && data.showWhatsapp2Button is bool
+        && data.showLocationButton is bool
+        && data.showInstagramButton is bool
+        && data.showFloatingWhatsapp is bool
+        && data.updatedAt == request.time
+        && isValidId(data.updatedBy)
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdminUser(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == adminUid
+        && isValidString(data.email, 3, 160)
+        && data.role == 'admin'
+        && data.createdAt == request.time;
+    }
+
+    // Connection test document (read-only ping)
+    match /test/{testId} {
+      allow get: if testId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Storefront config ('main' is public-read, admin-write)
+    match /site_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(configId)
+        && configId == 'main'
+        && isValidSiteConfig(incoming())
+        && isAdmin();
+      allow update: if isVerifiedUser()
+        && isValidId(configId)
+        && configId == 'main'
+        && isValidSiteConfig(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'unitName', 'logoUrl', 'heroTitle', 'heroSubtitle',
+          'promoText', 'heroImageUrl', 'galleryImages', 'menuUrl',
+          'menuButtonLabel', 'whatsapp1Number', 'whatsapp1Label',
+          'whatsapp2Number', 'whatsapp2Label', 'whatsappMessage',
+          'addressText', 'openingHours', 'locationUrl', 'locationButtonLabel',
+          'instagramUrl', 'instagramHandle', 'instagramButtonLabel',
+          'footerText', 'showPromoBanner', 'showMenuButton',
+          'showWhatsapp1Button', 'showWhatsapp2Button', 'showLocationButton',
+          'showInstagramButton', 'showFloatingWhatsapp', 'updatedAt', 'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Admin registry
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser()
+        && isValidId(adminUid)
+        && (request.auth.uid == adminUid || isAdmin());
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming(), adminUid)
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(adminUid)
+        && request.auth.uid != adminUid
+        && isAdmin();
+    }
+  }
+}

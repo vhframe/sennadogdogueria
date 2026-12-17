@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Public storefront configuration and editable content for Senna Dog Dogueria link-in-bio.",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Display brand name"
+        },
+        "unitName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Store unit name (e.g., Unidade Vetorazzo)"
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL or local asset path for the brand logo"
+        },
+        "heroTitle": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Main hero headline"
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "maxLength": 220,
+          "description": "Main hero subtitle"
+        },
+        "promoText": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Promotional banner text"
+        },
+        "heroImageUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL or local asset path for the hero featured image"
+        },
+        "galleryImages": {
+          "type": "array",
+          "description": "Up to 6 gallery banner image URLs"
+        },
+        "menuUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Digital menu external URL"
+        },
+        "menuButtonLabel": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Label for the digital menu button"
+        },
+        "whatsapp1Number": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{10,15}$",
+          "description": "Primary WhatsApp phone number with country/area code"
+        },
+        "whatsapp1Label": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Label for primary WhatsApp button"
+        },
+        "whatsapp2Number": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]{10,15}$",
+          "description": "Secondary WhatsApp phone number with country/area code"
+        },
+        "whatsapp2Label": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Label for secondary WhatsApp button"
+        },
+        "whatsappMessage": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Pre-filled automatic WhatsApp order message"
+        },
+        "addressText": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Formatted street address of the unit"
+        },
+        "openingHours": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Store opening hours"
+        },
+        "locationUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Google Maps URL"
+        },
+        "locationButtonLabel": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Label for location button"
+        },
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Official Instagram profile URL"
+        },
+        "instagramHandle": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Instagram handle (e.g., @sennadogdogueria)"
+        },
+        "instagramButtonLabel": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Label for Instagram button"
+        },
+        "footerText": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Footer tagline"
+        },
+        "showPromoBanner": {
+          "type": "boolean"
+        },
+        "showMenuButton": {
+          "type": "boolean"
+        },
+        "showWhatsapp1Button": {
+          "type": "boolean"
+        },
+        "showWhatsapp2Button": {
+          "type": "boolean"
+        },
+        "showLocationButton": {
+          "type": "boolean"
+        },
+        "showInstagramButton": {
+          "type": "boolean"
+        },
+        "showFloatingWhatsapp": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "brandName",
+        "unitName",
+        "logoUrl",
+        "heroTitle",
+        "heroSubtitle",
+        "promoText",
+        "heroImageUrl",
+        "galleryImages",
+        "menuUrl",
+        "menuButtonLabel",
+        "whatsapp1Number",
+        "whatsapp1Label",
+        "whatsapp2Number",
+        "whatsapp2Label",
+        "whatsappMessage",
+        "addressText",
+        "openingHours",
+        "locationUrl",
+        "locationButtonLabel",
+        "instagramUrl",
+        "instagramHandle",
+        "instagramButtonLabel",
+        "footerText",
+        "showPromoBanner",
+        "showMenuButton",
+        "showWhatsapp1Button",
+        "showWhatsapp2Button",
+        "showLocationButton",
+        "showInstagramButton",
+        "showFloatingWhatsapp",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator document for role-based write access.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_config/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Single public configuration document ('main') readable by visitors and editable only by verified admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin records."
+    }
+  }
+}
